@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreelanceIQ — Rate Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0b0e13;
+      --surface: #131720;
+      --border:  #1f2633;
+      --accent:  #5cffb1;
+      --accent2: #3b82f6;
+      --text:    #e8edf5;
+      --muted:   #6b7a99;
+      --danger:  #ff5f5f;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeDown .6s ease both;
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(92,255,177,.12);
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: .12em;
+      padding: 4px 12px;
+      border-radius: 99px;
+      border: 1px solid rgba(92,255,177,.25);
+      margin-bottom: 16px;
+    }
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+    }
+    header h1 span { color: var(--accent); }
+    header p {
+      color: var(--muted);
+      font-size: 15px;
+      margin-top: 10px;
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 720px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+      animation: fadeUp .7s ease both;
+    }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      padding: 11px 14px;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(92,255,177,.1);
+    }
+    select option { background: var(--surface); }
+
+    /* ── Button ── */
+    .btn {
+      margin-top: 28px;
+      width: 100%;
+      padding: 15px;
+      background: var(--accent);
+      color: #0b0e13;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+    }
+    .btn:hover  { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(92,255,177,.25); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* ── Result ── */
+    #result {
+      margin-top: 28px;
+      display: none;
+      animation: fadeUp .5s ease both;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 480px) { .result-grid { grid-template-columns: 1fr; } }
+
+    .result-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .result-box::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(92,255,177,.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .result-box .label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: .12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .result-box .value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -.02em;
+    }
+    .result-box .sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      margin-top: 4px;
+    }
+
+    .error-box {
+      background: rgba(255,95,95,.08);
+      border: 1px solid rgba(255,95,95,.25);
+      border-radius: 12px;
+      padding: 16px 20px;
+      color: var(--danger);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 28px 0;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid #0b0e13;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">ML-Powered · Linear Regression</div>
+  <h1>Freelance <span>Rate</span> Predictor</h1>
+  <p>Enter your profile → get estimated hourly rate &amp; annual income</p>
+</header>
+
+<div class="card">
+  <div class="grid" id="form">
+
+    <div class="field">
+      <label>Category</label>
+      <select id="category">
+        <option value="Web Development">Web Development</option>
+        <option value="UI/UX Design">UI/UX Design</option>
+        <option value="AI/ML Engineering">AI/ML Engineering</option>
+        <option value="Backend Development">Backend Development</option>
+        <option value="DevOps">DevOps</option>
+        <option value="Mobile Development">Mobile Development</option>
+        <option value="Data Science">Data Science</option>
+        <option value="Cybersecurity">Cybersecurity</option>
+        <option value="Blockchain">Blockchain</option>
+        <option value="Cloud Computing">Cloud Computing</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Primary Platform</label>
+      <select id="primary_platform">
+        <option value="Fiverr">Fiverr</option>
+        <option value="Upwork">Upwork</option>
+        <option value="Toptal">Toptal</option>
+        <option value="LinkedIn">LinkedIn</option>
+        <option value="Freelancer">Freelancer</option>
+        <option value="Direct Client">Direct Client</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Experience Level</label>
+      <select id="experience_level">
+        <option value="junior">Junior</option>
+        <option value="mid" selected>Mid</option>
+        <option value="senior">Senior</option>
+        <option value="expert">Expert</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Years of Experience</label>
+      <input type="number" id="years_experience" value="5" min="0" max="40" step="0.5" />
+    </div>
+
+    <div class="field">
+      <label>Country</label>
+      <select id="country">
+        <option value="India">India</option>
+        <option value="US">United States</option>
+        <option value="UK">United Kingdom</option>
+        <option value="Canada">Canada</option>
+        <option value="Australia">Australia</option>
+        <option value="Germany">Germany</option>
+        <option value="France">France</option>
+        <option value="UAE">UAE</option>
+        <option value="Israel">Israel</option>
+        <option value="Japan">Japan</option>
+        <option value="Switzerland">Switzerland</option>
+        <option value="Brazil">Brazil</option>
+        <option value="Mexico">Mexico</option>
+        <option value="Colombia">Colombia</option>
+        <option value="Ukraine">Ukraine</option>
+        <option value="Poland">Poland</option>
+        <option value="Romania">Romania</option>
+        <option value="Argentina">Argentina</option>
+        <option value="China">China</option>
+        <option value="Philippines">Philippines</option>
+        <option value="Nigeria">Nigeria</option>
+        <option value="South Africa">South Africa</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Region</label>
+      <select id="region">
+        <option value="South Asia">South Asia</option>
+        <option value="North America">North America</option>
+        <option value="Western Europe">Western Europe</option>
+        <option value="Eastern Europe">Eastern Europe</option>
+        <option value="Southeast Asia">Southeast Asia</option>
+        <option value="Middle East">Middle East</option>
+        <option value="Africa">Africa</option>
+        <option value="Latin America">Latin America</option>
+        <option value="East Asia">East Asia</option>
+        <option value="Oceania">Oceania</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Education</label>
+      <select id="education">
+        <option value="Bachelor">Bachelor</option>
+        <option value="Master">Master</option>
+        <option value="PhD">PhD</option>
+        <option value="Bootcamp">Bootcamp</option>
+        <option value="Self-taught">Self-taught</option>
+        <option value="Associate">Associate</option>
+        <option value="High School">High School</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Primary Skills <span style="color:var(--muted);font-size:10px">(comma-separated)</span></label>
+      <input type="text" id="primary_skills" value="Python" placeholder="e.g. Python, React, AWS" />
+    </div>
+
+  </div>
+
+  <button class="btn" id="predictBtn" onclick="predict()">Predict My Rates</button>
+
+  <div id="result">
+    <div class="divider"></div>
+    <div id="result-content"></div>
+  </div>
+</div>
+
+<script>
+async function predict() {
+  const btn = document.getElementById('predictBtn');
+  const resultDiv = document.getElementById('result');
+  const contentDiv = document.getElementById('result-content');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Predicting…';
+
+  const payload = {
+    category:          document.getElementById('category').value,
+    primary_skills:    document.getElementById('primary_skills').value,
+    years_experience:  parseFloat(document.getElementById('years_experience').value),
+    experience_level:  document.getElementById('experience_level').value,
+    region:            document.getElementById('region').value,
+    country:           document.getElementById('country').value,
+    education:         document.getElementById('education').value,
+    primary_platform:  document.getElementById('primary_platform').value,
+  };
+
+  try {
+    const res  = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    const hourly  = data.hourly_rate_usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const annual  = data.annual_income_usd.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+    contentDiv.innerHTML = `
+      <div class="result-grid">
+        <div class="result-box">
+          <div class="label">Hourly Rate</div>
+          <div class="value">$${hourly}</div>
+          <div class="sub">per hour · USD</div>
+        </div>
+        <div class="result-box">
+          <div class="label">Annual Income</div>
+          <div class="value">$${annual}</div>
+          <div class="sub">per year · USD</div>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    contentDiv.innerHTML = `<div class="error-box">⚠ ${err.message}</div>`;
+  }
+
+  resultDiv.style.display = 'block';
+  btn.disabled = false;
+  btn.textContent = 'Predict My Rates';
+}
+</script>
+</body>
+</html>
